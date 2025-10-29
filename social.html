@@ -1,0 +1,432 @@
+<!--
+  Anything - Simple Social Media (single-file)
+  - Features: Sign up / Login (localStorage), Create posts (text + image), Like, Comment,
+    Follow simple in-site Messaging between accounts (stored in localStorage), Profile page.
+  - NOTE: This is a client-only demo. All data stored locally in your browser (localStorage).
+  - How to use: Save as anything-social.html and open in browser. Use multiple browser tabs to simulate different users.
+
+  Contact (provided by user):
+    Name: Sabbir
+    Phone: 01334191069
+    Email: mdsabbirahmed191674@gmail.com
+-->
+
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Anything — Social Demo</title>
+  <meta name="description" content="Anything - lightweight social media demo (client-only)." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg: #0b1220; --card:#0f1724; --muted:#94a3b8; --accent:#06b6d4; --glass:rgba(255,255,255,0.03); color-scheme:dark}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial; margin:0; background:linear-gradient(180deg,#071024 0%, #05101a 100%); color:#e7f0fb}
+    .wrap{max-width:980px;margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:800}
+    h1{margin:0;font-size:18px}
+    .muted{color:var(--muted)}
+    nav{display:flex;gap:8px}
+    button{background:var(--glass);border:1px solid rgba(255,255,255,0.04);color:inherit;padding:8px 12px;border-radius:8px;cursor:pointer}
+    main{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:18px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .small{font-size:13px}
+    /* feed */
+    .composer textarea{width:100%;min-height:70px;background:transparent;border:1px dashed rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:inherit}
+    .post{margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.02)}
+    .post .meta{display:flex;align-items:center;gap:10px;padding:10px}
+    .avatar{width:42px;height:42px;border-radius:8px;background:linear-gradient(90deg,#334155,#0ea5a6);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .post .body{padding:10px;border-top:1px solid rgba(255,255,255,0.02)}
+    .post img{max-width:100%;height:auto;border-radius:8px;margin-top:8px}
+    .actions{display:flex;gap:8px;margin-top:8px}
+    .feed{margin-top:8px}
+    /* messages */
+    .msg-list{max-height:360px;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:8px}
+    .msg{padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    .chat-view{display:flex;flex-direction:column;gap:8px}
+    .chat-messages{height:260px;overflow:auto;padding:8px;background:rgba(255,255,255,0.01);border-radius:8px}
+    .chat-sent{text-align:right}
+    footer{margin-top:18px;text-align:center;color:var(--muted)}
+    /* responsive */
+    @media (max-width:980px){main{grid-template-columns:1fr}} 
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>Anything — Social</h1>
+          <div class="small muted">Demo social platform — client-side only</div>
+        </div>
+      </div>
+
+      <nav id="topNav">
+        <span id="userInfo" class="small muted">Not logged in</span>
+        <button id="btnShowLogin">Login / Signup</button>
+        <button id="btnProfile" style="display:none">Profile</button>
+        <button id="btnMessages" style="display:none">Messages</button>
+        <button id="btnLogout" style="display:none">Logout</button>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <div class="card">
+          <div id="authArea"></div>
+
+          <div id="composerArea" style="display:none;margin-top:12px">
+            <div class="composer">
+              <textarea id="postText" placeholder="Kichu likho... (status, thought)"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+                <input id="postImage" type="file" accept="image/*" />
+                <button id="btnPost">Post</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="feed" id="feed"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3 style="margin:0">Search users</h3>
+          <input id="searchUser" placeholder="search by username or name" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+          <div id="searchResults" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h3 style="margin-top:0">Quick Links</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <button id="btnViewFeed">Feed</button>
+            <button id="btnNewUserDemo">Create Demo Accounts</button>
+            <button id="btnClearAll">Clear All Data</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4 style="margin:0">Contact (Sabbir)</h4>
+          <div class="small muted" style="margin-top:8px">Name: Sabbir</div>
+          <div class="small muted">Phone: 01334191069</div>
+          <div class="small muted">Email: mdsabbirahmed191674@gmail.com</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Messages modal area (simple) -->
+    <div id="messagesModal" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:90%;max-width:760px;z-index:60">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Messages</h3>
+          <button id="closeMsg">Close</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:12px">
+          <div style="width:200px">
+            <input id="msgSearch" placeholder="search user" style="width:100%;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03)" />
+            <div id="conversations" class="msg-list" style="margin-top:8px"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column">
+            <div id="chatWith" class="small muted">Select a conversation</div>
+            <div id="chatBox" class="chat-messages" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="chatInput" placeholder="Type a message" style="flex:1;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03)" />
+              <button id="sendMsgBtn">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small muted">This is a demo. Data stored in this browser only.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Simple client-side social demo using localStorage
+    // Data model in localStorage:
+    // anything_users = [{username, name, email, phone, avatarBase64, createdAt}]
+    // anything_posts = [{id, author, text, imageBase64, likes:[], comments:[{by,text}], createdAt}]
+    // anything_messages = [{between:[userA,userB], messages:[{from,text,at}]}]
+
+    // Helper
+    const uid = ()=> 'id_' + Math.random().toString(36).slice(2,9);
+    const now = ()=> new Date().toISOString();
+
+    function load(key){ try { return JSON.parse(localStorage.getItem(key)||'null') || [] } catch(e){ return [] } }
+    function save(key,val){ localStorage.setItem(key, JSON.stringify(val)) }
+
+    // initialize
+    if(!localStorage.getItem('anything_users')) save('anything_users',[]);
+    if(!localStorage.getItem('anything_posts')) save('anything_posts',[]);
+    if(!localStorage.getItem('anything_messages')) save('anything_messages',[]);
+
+    // current user
+    let currentUser = JSON.parse(sessionStorage.getItem('anything_currentUser')||'null');
+
+    // elements
+    const userInfoEl = document.getElementById('userInfo');
+    const authArea = document.getElementById('authArea');
+    const composerArea = document.getElementById('composerArea');
+    const feedEl = document.getElementById('feed');
+    const btnShowLogin = document.getElementById('btnShowLogin');
+    const btnLogout = document.getElementById('btnLogout');
+    const btnProfile = document.getElementById('btnProfile');
+    const btnMessages = document.getElementById('btnMessages');
+    const btnPost = document.getElementById('btnPost');
+    const postText = document.getElementById('postText');
+    const postImage = document.getElementById('postImage');
+    const btnClearAll = document.getElementById('btnClearAll');
+    const btnNewUserDemo = document.getElementById('btnNewUserDemo');
+    const searchUser = document.getElementById('searchUser');
+    const searchResults = document.getElementById('searchResults');
+
+    const messagesModal = document.getElementById('messagesModal');
+    const btnCloseMsg = document.getElementById('closeMsg');
+    const btnSendMsg = document.getElementById('sendMsgBtn');
+    const conversationsEl = document.getElementById('conversations');
+    const chatBox = document.getElementById('chatBox');
+    const chatInput = document.getElementById('chatInput');
+    const chatWith = document.getElementById('chatWith');
+    const msgSearch = document.getElementById('msgSearch');
+
+    // show auth or profile
+    function renderAuth(){
+      if(currentUser){
+        userInfoEl.textContent = currentUser.username + ' — ' + currentUser.name;
+        authArea.innerHTML = `<div style="display:flex;gap:8px;align-items:center"><div class="avatar">${currentUser.name[0]||'U'}</div><div style="margin-left:8px"><strong>${currentUser.name}</strong><div class="small muted">${currentUser.email}</div></div></div>`;
+        composerArea.style.display = 'block';
+        btnShowLogin.style.display = 'none';
+        btnLogout.style.display = 'inline-block';
+        btnProfile.style.display = 'inline-block';
+        btnMessages.style.display = 'inline-block';
+      } else {
+        userInfoEl.textContent = 'Not logged in';
+        authArea.innerHTML = renderLoginSignup();
+        composerArea.style.display = 'none';
+        btnShowLogin.style.display = 'inline-block';
+        btnLogout.style.display = 'none';
+        btnProfile.style.display = 'none';
+        btnMessages.style.display = 'none';
+      }
+    }
+
+    function renderLoginSignup(){
+      return `
+        <div style="display:grid;gap:8px">
+          <input id="inputUser" placeholder="username (lowercase, no spaces)" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+          <input id="inputName" placeholder="Your name" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+          <input id="inputEmail" placeholder="Email" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+          <input id="inputPhone" placeholder="Phone" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+          <div style="display:flex;gap:8px">
+            <button id="btnSignup">Create account</button>
+            <button id="btnQuickLogin">Quick login</button>
+          </div>
+          <div class="small muted">Note: This demo stores data only in your browser. No server.</div>
+        </div>
+      `
+    }
+
+    // events
+    document.addEventListener('click', e=>{
+      if(e.target && e.target.id === 'btnSignup') handleSignup();
+      if(e.target && e.target.id === 'btnQuickLogin') handleQuickLogin();
+    })
+
+    btnShowLogin.addEventListener('click', ()=>{ renderAuth(); window.scrollTo({top:0,behavior:'smooth'}) });
+    btnLogout.addEventListener('click', ()=>{ currentUser=null; sessionStorage.removeItem('anything_currentUser'); renderAuth(); renderFeed(); })
+    btnProfile.addEventListener('click', ()=>{ if(currentUser) openProfile() });
+    btnMessages.addEventListener('click', ()=>{ openMessages() });
+
+    btnPost.addEventListener('click', ()=>{
+      const text = postText.value.trim();
+      if(!currentUser){ alert('Login first'); return }
+      if(!text && !postImage.files.length){ alert('Add text or image') ; return }
+      const posts = load('anything_posts');
+      const newPost = { id: uid(), author: currentUser.username, text, image:null, likes:[], comments:[], createdAt: now() };
+      if(postImage.files.length){
+        const f = postImage.files[0];
+        const reader = new FileReader();
+        reader.onload = ()=>{
+          newPost.image = reader.result;
+          posts.unshift(newPost); save('anything_posts', posts); postText.value=''; postImage.value=''; renderFeed();
+        }
+        reader.readAsDataURL(f);
+      } else {
+        posts.unshift(newPost); save('anything_posts', posts); postText.value=''; renderFeed();
+      }
+    })
+
+    btnClearAll.addEventListener('click', ()=>{
+      if(confirm('Clear all demo data (users, posts, messages)?')){
+        localStorage.removeItem('anything_users'); localStorage.removeItem('anything_posts'); localStorage.removeItem('anything_messages'); location.reload();
+      }
+    })
+
+    btnNewUserDemo.addEventListener('click', ()=>{
+      // create demo users including Sabbir
+      const users = load('anything_users');
+      function add(u){ if(!users.find(x=>x.username===u.username)) users.push(u) }
+      add({username:'sabbir', name:'Sabbir', email:'mdsabbirahmed191674@gmail.com', phone:'01334191069', avatar:null, createdAt:now()});
+      add({username:'alice', name:'Alice Doe', email:'alice@example.com', phone:'0101010101', avatar:null, createdAt:now()});
+      add({username:'bilal', name:'Bilal Khan', email:'bilal@example.com', phone:'0111111111', avatar:null, createdAt:now()});
+      save('anything_users',users); alert('Demo users created: sabbir, alice, bilal (use Quick login)'); renderAuth(); renderFeed();
+    })
+
+    searchUser.addEventListener('input', ()=>{ const q=searchUser.value.trim().toLowerCase(); const users=load('anything_users'); searchResults.innerHTML=''; if(!q) return; users.filter(u=> u.username.includes(q) || u.name.toLowerCase().includes(q)).slice(0,10).forEach(u=>{ const el=document.createElement('div'); el.className='small'; el.style.padding='6px 0'; el.innerHTML=`<strong>${u.username}</strong> • ${u.name} <button data-user="${u.username}">Message</button>`; searchResults.appendChild(el) }); })
+
+    searchResults.addEventListener('click', e=>{
+      if(e.target.tagName==='BUTTON'){
+        const to = e.target.dataset.user; if(!currentUser){ alert('Login to message') ; return } openMessages(to);
+      }
+    })
+
+    // signup/login handlers
+    function handleSignup(){
+      const u = document.getElementById('inputUser').value.trim().toLowerCase();
+      const name = document.getElementById('inputName').value.trim();
+      const email = document.getElementById('inputEmail').value.trim();
+      const phone = document.getElementById('inputPhone').value.trim();
+      if(!u || !name){ alert('username and name required'); return }
+      const users = load('anything_users');
+      if(users.find(x=>x.username===u)){ alert('username taken'); return }
+      users.push({username:u,name, email, phone, avatar:null, createdAt:now()}); save('anything_users',users); sessionStorage.setItem('anything_currentUser', JSON.stringify({username:u,name,email,phone})); currentUser = {username:u,name,email,phone}; renderAuth(); renderFeed(); alert('Account created and logged in as '+u)
+    }
+    function handleQuickLogin(){
+      const u = document.getElementById('inputUser').value.trim().toLowerCase();
+      if(!u){ alert('enter username'); return }
+      const users = load('anything_users');
+      const user = users.find(x=>x.username===u);
+      if(!user){ if(confirm('User not found. Create new?')){ document.getElementById('inputName').value = u; handleSignup() } else return } else { sessionStorage.setItem('anything_currentUser', JSON.stringify(user)); currentUser=user; renderAuth(); renderFeed(); alert('Logged in as '+user.username) }
+    }
+
+    // feed rendering
+    function renderFeed(){
+      const posts = load('anything_posts'); feedEl.innerHTML = '';
+      if(!posts.length) { feedEl.innerHTML = '<div class="small muted">No posts yet. Create demo users and try posting.</div>'; return }
+      posts.forEach(p=>{
+        const author = (load('anything_users')||[]).find(u=>u.username===p.author) || {username:p.author,name:p.author}
+        const el = document.createElement('div'); el.className='post';
+        el.innerHTML = `
+          <div class="meta">
+            <div class="avatar">${author.name ? author.name[0] : author.username[0]}</div>
+            <div style="flex:1">
+              <strong>${author.name}</strong> <div class="small muted">@${author.username} • ${new Date(p.createdAt).toLocaleString()}</div>
+            </div>
+            <div>
+              <button data-id="${p.id}" class="likeBtn">❤ ${p.likes.length}</button>
+            </div>
+          </div>
+          <div class="body"><div>${escapeHtml(p.text)}</div>${p.image?`<img src="${p.image}" alt="post image"/>`:''}
+            <div class="actions">
+              <button data-cid="${p.id}" class="commentBtn">Comment (${p.comments.length})</button>
+              <button data-share="${p.id}" class="shareBtn">Share</button>
+            </div>
+            <div class="comments" id="comments_${p.id}"></div>
+          </div>
+        `;
+        feedEl.appendChild(el);
+        // render comments
+        const cmEl = el.querySelector('#comments_'+p.id);
+        p.comments.forEach(c=>{ const d=document.createElement('div'); d.className='small muted'; d.style.padding='6px 0'; d.innerHTML = `<strong>${c.by}</strong>: ${escapeHtml(c.text)}`; cmEl.appendChild(d) });
+      })
+    }
+
+    // like/comment handlers
+    feedEl.addEventListener('click', e=>{
+      const posts = load('anything_posts');
+      if(e.target.classList.contains('likeBtn')){
+        const id = e.target.dataset.id; if(!currentUser){ alert('Login first'); return }
+        const p = posts.find(x=>x.id===id); if(!p) return; const idx = p.likes.indexOf(currentUser.username); if(idx===-1) p.likes.push(currentUser.username); else p.likes.splice(idx,1); save('anything_posts',posts); renderFeed();
+      }
+      if(e.target.classList.contains('commentBtn')){
+        const id = e.target.dataset.cid; if(!currentUser){ alert('Login first'); return }
+        const text = prompt('Comment text:'); if(!text) return; const p = posts.find(x=>x.id===id); p.comments.push({by:currentUser.username, text}); save('anything_posts',posts); renderFeed();
+      }
+      if(e.target.classList.contains('shareBtn')){
+        const id = e.target.dataset.share; const url = location.href + '#post=' + id; prompt('Share link (local):', url)
+      }
+    })
+
+    // simple profile
+    function openProfile(){
+      const users = load('anything_users');
+      const u = users.find(x=>x.username===currentUser.username) || currentUser;
+      const html = `
+        <h3>${u.name} (@${u.username})</h3>
+        <div class="small muted">Email: ${u.email || '-'}<br/>Phone: ${u.phone || '-'}</div>
+        <div style="margin-top:8px"><button id="btnEditProfile">Edit</button></div>
+      `
+      authArea.innerHTML = html;
+      document.getElementById('btnEditProfile').addEventListener('click', ()=>{
+        const name = prompt('Name', u.name); const email = prompt('Email', u.email); const phone = prompt('Phone', u.phone);
+        const users = load('anything_users'); const user = users.find(x=>x.username===u.username); if(user){ user.name=name; user.email=email; user.phone=phone; save('anything_users',users); currentUser=user; sessionStorage.setItem('anything_currentUser', JSON.stringify(user)); renderAuth(); renderFeed(); }
+      })
+    }
+
+    // messaging
+    function openMessages(preselect){
+      if(!currentUser){ alert('Login first'); return }
+      messagesModal.style.display='block'; renderConversations(); if(preselect) selectConversation(preselect);
+    }
+    btnCloseMsg.addEventListener('click', ()=> messagesModal.style.display='none')
+
+    function renderConversations(){
+      const msgs = load('anything_messages'); conversationsEl.innerHTML='';
+      const users = load('anything_users');
+      // find unique partners involving currentUser
+      const partners = new Set(); msgs.forEach(m=>{ if(m.between.includes(currentUser.username)) m.between.forEach(b=> { if(b!==currentUser.username) partners.add(b) }) })
+      // also show all users as option
+      users.forEach(u=>{
+        const el = document.createElement('div'); el.className='small'; el.style.display='flex'; el.style.justifyContent='space-between'; el.style.alignItems='center'; el.style.gap='8px';
+        el.innerHTML = `<div>@${u.username} • ${u.name}</div> <div><button data-to='${u.username}' class='openConv'>Open</button></div>`;
+        conversationsEl.appendChild(el);
+      })
+      // handlers
+      conversationsEl.querySelectorAll('.openConv').forEach(b=> b.addEventListener('click', e=> selectConversation(e.target.dataset.to)) )
+    }
+
+    function selectConversation(to){
+      if(!currentUser) return;
+      chatWith.textContent = 'Chat with @'+to;
+      const msgs = load('anything_messages');
+      let conv = msgs.find(m=> arraysEqual(m.between.sort(), [currentUser.username,to].sort()) );
+      if(!conv){ conv = {between:[currentUser.username,to], messages:[]}; msgs.push(conv); save('anything_messages', msgs) }
+      renderChat(conv);
+    }
+
+    function renderChat(conv){
+      chatBox.innerHTML=''; conv.messages.forEach(m=>{ const d = document.createElement('div'); d.className = 'msg ' + (m.from===currentUser.username ? 'chat-sent' : ''); d.textContent = m.from + ': ' + m.text; chatBox.appendChild(d) }); chatBox.scrollTop = chatBox.scrollHeight;
+      // store selected
+      sessionStorage.setItem('anything_selectedConv', JSON.stringify(conv.between));
+    }
+
+    btnSendMsg.addEventListener('click', ()=>{
+      const text = chatInput.value.trim(); if(!text) return; const sel = JSON.parse(sessionStorage.getItem('anything_selectedConv')||'null'); if(!sel){ alert('Select conversation'); return }
+      const msgs = load('anything_messages'); const between = sel; let conv = msgs.find(m=> arraysEqual(m.between.sort(), between.sort())); if(!conv){ conv = {between, messages:[]}; msgs.push(conv) }
+      conv.messages.push({from: currentUser.username, text, at: now()}); save('anything_messages', msgs); chatInput.value=''; renderChat(conv);
+    })
+
+    // utility
+    function arraysEqual(a,b){ return JSON.stringify(a)===JSON.stringify(b) }
+    function escapeHtml(s){ return (s||'').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+    // init
+    renderAuth(); renderFeed();
+
+    // small helpers for deep links
+    if(location.hash.startsWith('#post=')){
+      const id = location.hash.replace('#post=',''); setTimeout(()=>{ alert('Open post id: '+id) },300)
+    }
+
+    // small keyboard shortcuts (for demo)
+    document.addEventListener('keydown', e=>{ if(e.key==='m'){ if(currentUser) openMessages(); else alert('Login to open messages') } })
+
+  </script>
+</body>
+</html>
